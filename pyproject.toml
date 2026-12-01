@@ -2,6 +2,7 @@
 name = "rtop"
 version = "0.1.0"
 description = "macOS-first terminal system monitor"
+readme = "readme.md"
 requires-python = ">=3.12"
 license = { text = "MIT" }
 dependencies = [
