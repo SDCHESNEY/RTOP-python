@@ -5,12 +5,13 @@ Linux fallback.
 
 ## Status
 
-RTOP is under development. The project foundation and shared collector models
-are implemented (Phase 1). Configuration, CLI options, system collection,
-process control, and the Textual interface are planned for later phases.
+RTOP is under development. The project foundation, shared collector models,
+configuration, and CLI options are implemented (Phases 1 and 2). System
+collection, process control, and the Textual interface are planned for later
+phases.
 
-The `rtop` console entry point currently exits with
-`RTOP is not implemented yet.` It does not start a system monitor.
+The `rtop` console entry point accepts configuration and CLI overrides, but
+currently reports that monitor startup is not implemented yet.
 
 ## Requirements
 

@@ -189,6 +189,20 @@ downstream integration.
 
 ## 6. Phase 2 — Configuration and CLI
 
+### Outcome (completed 2026-12-01)
+
+- Added the Pydantic configuration model, platformdirs-based config path,
+  standard-library TOML loading, failure diagnostics, and 250 ms effective
+  refresh minimum.
+- Added Typer options for refresh, collector, and theme, with CLI overrides
+  applied over configuration and platform defaults. The hidden `--test-panic`
+  option requires `RTOP_ENABLE_TEST_HOOKS=1`.
+- Connected the console entry point to the CLI parser while retaining an
+  explicit startup-not-implemented message until collection and UI phases are
+  complete.
+- Added focused config and CLI tests. The full 21-test suite, targeted Ruff
+  checks, strict mypy, and console help/validation checks pass.
+
 ### Work
 
 - Implement `config.py` with the Pydantic `Config` model, defaults for refresh,
