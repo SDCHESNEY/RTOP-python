@@ -58,6 +58,7 @@ class Action(StrEnum):
     NEXT_SIGNAL = "next-signal"
     PREVIOUS_SIGNAL = "previous-signal"
     SET_SIGNAL = "set-signal"
+    INPUT_ERROR = "input-error"
     QUIT = "quit"
     NOOP = "noop"
 
@@ -201,6 +202,8 @@ class AppState:
             self._cycle_signal(1 if action is Action.NEXT_SIGNAL else -1)
         elif action is Action.SET_SIGNAL:
             self.pending_signal = self._expect(payload, Signal, action)
+        elif action is Action.INPUT_ERROR:
+            self.status = self._expect(payload, str, action)
         elif action is Action.QUIT:
             self.running = False
 

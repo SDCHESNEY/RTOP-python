@@ -6,11 +6,13 @@ Linux fallback.
 ## Status
 
 RTOP is under development. The project foundation, configuration, CLI options,
-and portable/native system collection are implemented (Phases 1–3). Process
-control, application state, workers, and the Textual interface remain planned.
+portable/native collection, process control, application state, and Phase 5
+worker/event composition are implemented. The full Textual interface remains
+planned.
 
-The `rtop` console entry point accepts configuration and CLI overrides, but
-monitor startup remains unimplemented until application composition is complete.
+The `rtop` console entry point composes the selected collector, state, workers,
+and a minimal Textual shell. The responsive monitor interface is planned for
+Phase 6.
 
 ## Requirements
 

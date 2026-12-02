@@ -412,6 +412,23 @@ downstream integration.
 
 ## 9. Phase 5 — Workers, event translation, and composition
 
+### Outcome (completed 2026-12-01)
+
+- Added typed key, mouse, resize, tick, snapshot, and worker-error events,
+  cooperative sampler/tick workers, and deterministic stop/join behavior.
+- Kept a shared unbounded event queue: background producers are limited to
+  configured sampling (minimum 250 ms) and one-second ticks, while Textual
+  input is produced only by public event handlers. This avoids dropping input
+  and error events during brief UI stalls; the Textual loop drains the queue.
+- Added overlay-aware keyboard translation, a single help/binding table, and
+  isolated fixed-layout mouse row/header translation.
+- Composed CLI settings, collector, application state, process controller,
+  workers, and a Textual event-loop adapter. A `finally` block stops workers
+  even when `App.run()` raises.
+- Verified the fake-collector queue path, worker error visibility, cooperative
+  shutdown, a controlled Textual smoke run, cleanup when `App.run()` raises,
+  Textual key/Ctrl-C routing, and `rtop --help`.
+
 ### Work
 
 - Define typed event payloads for key, mouse, resize, tick, snapshot, and input
@@ -421,8 +438,8 @@ downstream integration.
 - Implement sampling at the configured interval and one-second ticks. Ensure
   exceptions from background workers are reported to the main event loop or
   logger, not silently swallowed.
-- Implement the input adapter using a supported Textual input mechanism. Keep
-  UI event handling and collector work off the rendering/state mutation path.
+- Implement the input adapter using Textual's public event handlers. Keep UI
+  event handling and collector work off the rendering/state mutation path.
 - Translate keyboard, mouse, and resize input from Textual's public event
   handlers; do not poll a private Textual queue from a worker thread.
 - Define one `KEY_BINDINGS` source for help content and completeness tests.
@@ -450,6 +467,8 @@ downstream integration.
 - Sampling, input translation, state mutation, and rendering remain distinct.
 - Workers terminate predictably on normal quit and error paths.
 - `__main__` contains composition and routing, not duplicated domain logic.
+- `WorkerSet` owns background sampling and ticks; Textual input remains on
+  public UI event handlers rather than a private-queue polling thread.
 
 ## 10. Phase 6 — Textual interface
 

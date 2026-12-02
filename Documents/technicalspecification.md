@@ -701,42 +701,50 @@ PID 1/system protection, and a 5 000-process synthetic snapshot.
 
 Threading and input/action translation. Equivalent to `src/event.rs`.
 
-#### `Event` (`enum.Enum` with payload)
+#### `Event` (`enum.StrEnum`)
 
 Describes: `KEY`, `MOUSE`, `RESIZE`, `TICK`, `SNAPSHOT`, `INPUT_ERROR`.
 Each variant carries a typed payload using `dataclass`-style wrapper classes
 (`KeyEvent`, `MouseEvent`, `ResizeEvent`, `TickEvent`, `SnapshotEvent`,
-`InputErrorEvent`).
+`InputErrorEvent`); each wrapper identifies its event kind.
 
 #### `Worker`
 
 Owns a `threading.Event` stop flag and a `threading.Thread`. `stop()` sets the
-flag and joins the thread. Used as a context manager.
+flag and joins the thread, raising `TimeoutError` if it remains alive after
+the join timeout. Uncaught worker exceptions become `InputErrorEvent` values.
+Used as a context manager.
 
 #### `WorkerSet`
 
-`start(collector, refresh_ms, queue) -> WorkerSet` creates input, tick, and
-sampler workers. `stop()` stops all three.
+`start(collector, refresh_ms, queue) -> WorkerSet` creates the tick and sampler
+workers. The event queue must be unbounded; this avoids dropping key/error
+events, and its producers are limited to the configured sampler rate, one
+tick per second, and foreground Textual input. `stop()` requests cooperative
+shutdown and joins both workers.
 
-#### `_input_loop(queue, stop_event)`
+#### Textual input adapter
 
-Polls Textual's input queue every 100 ms, dispatching key presses, mouse
-events, and resize events to the shared `queue.Queue`.
+The `RtopApp` public `on_key`, `on_mouse_down`, mouse-scroll, and `on_resize`
+handlers translate Textual events into typed event payloads and enqueue them
+for the main event loop. There is no input polling worker and no access to
+Textual's private input queue.
 
 #### `_periodic_loop(queue, stop_event)`
 
-Sends one-second `TICK` events using `time.sleep(1.0)` with cooperative stop
-checking.
+Sends one-second `TICK` events using `threading.Event.wait(1.0)` so shutdown
+interrupts the wait immediately.
 
 #### `_sampling_loop(collector, queue, refresh_ms, stop_event)`
 
-Calls `collector.refresh()`, puts `Event.SNAPSHOT` on the queue, and sleeps for
-the configured refresh interval before looping.
+Calls `collector.refresh()`, puts `SnapshotEvent` on the queue, and waits
+cooperatively for the configured refresh interval before looping.
 
 #### `KeyBinding` (`dataclass(frozen=True)`)
 
 Defines the shared key-table metadata used by help rendering and help tests:
-`key: str`, `description: str`, `overlays: frozenset[OverlayMode]`.
+`key: str`, `description: str`, `action: Action`, and
+`overlays: frozenset[OverlayMode]`.
 
 #### `KEY_BINDINGS: list[KeyBinding]`
 
@@ -755,7 +763,8 @@ confirmation/cancellation, signal selection, or close actions are accepted in
 modal states.
 
 Tests verify key mapping and that every tested key binding is represented in
-`KEY_BINDINGS`.
+`KEY_BINDINGS`. Ctrl-C remains global; other key bindings are restricted to
+the active overlay.
 
 ### 4.16 `src/rtop/terminal.py`
 
@@ -878,10 +887,10 @@ builds, subject to runner availability.
 
 1. `__main__` loads config and CLI settings.
 2. `__main__` selects `NativeCollector` or `PsutilCollector`.
-3. `WorkerSet.start()` creates input and sampler threads (Python `threading`).
+3. `WorkerSet.start()` creates sampler and tick threads (Python `threading`).
 4. The sampler calls `collector.refresh()` and puts `SnapshotEvent` on the
    shared `queue.Queue`.
-5. The input worker forwards Textual key, mouse, and resize events.
+5. Textual's public input handlers forward key, mouse, and resize events.
 6. `__main__` translates key and mouse events into `Action` via
    `action_for_key_with_overlay`.
 7. `AppState.update(action)` mutates only application state and derived visible
