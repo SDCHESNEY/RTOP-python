@@ -135,7 +135,12 @@ KEY_BINDINGS: list[KeyBinding] = [
     KeyBinding("enter", "Show process details", Action.OPEN_DETAIL, _NORMAL),
     KeyBinding("?", "Show help", Action.OPEN_HELP, _NORMAL),
     KeyBinding("k", "Request process signal", Action.REQUEST_KILL, _NORMAL),
-    KeyBinding("v", "Choose process signal", Action.NEXT_SIGNAL, _NORMAL),
+    KeyBinding(
+        "v",
+        "Choose process signal",
+        Action.NEXT_SIGNAL,
+        _NORMAL | _CONFIRM_OVERLAYS,
+    ),
     KeyBinding("q", "Quit", Action.QUIT, _NORMAL),
     KeyBinding("escape", "Cancel confirmation", Action.CANCEL, _CONFIRM_OVERLAYS),
     KeyBinding("n", "Cancel confirmation", Action.CANCEL, _CONFIRM_OVERLAYS),

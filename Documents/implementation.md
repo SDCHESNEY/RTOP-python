@@ -472,6 +472,21 @@ downstream integration.
 
 ## 10. Phase 6 — Textual interface
 
+### Outcome (completed 2026-12-02)
+
+- Replaced the placeholder with a state-driven Textual monitor containing
+  system summaries, CPU-core and memory/disk metrics, history sparklines,
+  responsive process columns, status footer, and independent modal overlays.
+- Added terminal-aware dark/light palettes for `NO_COLOR`, true-color, ANSI
+  256-color, and ANSI terminals, plus pure formatting helpers for usage,
+  pressure, bytes, uptime, sparklines, and display-width truncation.
+- Rendered process rows from visible indices and tree depths, preserved the
+  selected process across refreshes, routed table sorting and selection through
+  Textual events, and covered filtering, details, help, confirmations, and
+  signal selection with Pilot tests.
+- Added Syrupy layout snapshots at 80 and 120 columns in true-color and
+  ANSI 256-color modes, plus compact/tiny-terminal and no-match coverage.
+
 ### Work
 
 - Implement `RtopApp` and compose the title, CPU/core, memory/disk, history,

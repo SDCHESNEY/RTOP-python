@@ -7,12 +7,12 @@ Linux fallback.
 
 RTOP is under development. The project foundation, configuration, CLI options,
 portable/native collection, process control, application state, and Phase 5
-worker/event composition are implemented. The full Textual interface remains
-planned.
+worker/event composition, and Phase 6 Textual interface are implemented.
 
 The `rtop` console entry point composes the selected collector, state, workers,
-and a minimal Textual shell. The responsive monitor interface is planned for
-Phase 6.
+and a responsive Textual monitor with system metrics, process navigation,
+filtering, details, help, and guarded signal dialogs. Terminal lifecycle
+management and operational logging remain planned for Phase 7.
 
 ## Requirements
 
@@ -87,11 +87,11 @@ See the [technical specification](Documents/technicalspecification.md) for the
 target design and the [implementation plan](Documents/implementation.md) for
 phase details, recorded outcomes, and acceptance criteria.
 
-The planned architecture separates immutable collection snapshots, application
-state, input translation, rendering, and process control. Native macOS data
-will augment a portable `psutil` collector. Process signalling must require
-confirmation, protect PID 1 and the monitor itself, and check process creation
-time before delivery.
+The architecture separates immutable collection snapshots, application state,
+input translation, rendering, and process control. Native macOS data augments
+a portable `psutil` collector. Process signalling requires confirmation,
+protects PID 1 and the monitor itself, and checks process creation time before
+delivery.
 
 ## Contributing
 
