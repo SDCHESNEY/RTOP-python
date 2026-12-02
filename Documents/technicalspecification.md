@@ -829,47 +829,32 @@ rendering.
 
 ### 4.18 `scripts/build_universal.sh`
 
-Shell release script. Equivalent to `scripts/build-universal.sh`.
+Shell release script for combining architecture-native macOS PyInstaller
+outputs. After `uv sync --all-extras`, produce Python executable builds
+separately on native ARM64 and x86_64 hosts:
 
-This script is retained for macOS binary distribution and is not managed by UV.
+```sh
+uv run --with pyinstaller pyinstaller --clean --noconfirm --onefile \
+  --name rtop --distpath dist/arm64 --workpath build/arm64 \
+  --specpath build/arm64 src/rtop/__main__.py
+```
 
-- Creates `dist/`.
-- Runs `uv build --wheel` to produce a source distribution and wheel.
-- Calls `pyinstaller` (not a UV dependency; invoked via `uv tool run pyinstaller`)
-  to build standalone macOS arm64 and x86_64 binaries with `--onefile`.
-- Uses `lipo` to create a universal binary from the two PyInstaller outputs.
-- Runs a strict ad-hoc/certificate codesign verification command.
+Repeat on the x86_64 host with `dist/x86_64` and `build/x86_64`, then transfer
+both binaries to a macOS host. The script verifies each input architecture,
+combines them as `dist/rtop-universal`, and verifies the resulting slices with
+`lipo`. It signs ad hoc by default; `RTOP_CODESIGN_IDENTITY` selects a
+certificate signature. Both paths verify the signature strictly, but neither
+path notarizes the binary. Wheel and sdist builds remain separate UV commands.
 
-The script depends on macOS SDK/toolchain, Homebrew or system Python tooling,
-and Xcode command-line tools. It is not a notarization workflow.
+The script requires macOS and Xcode command-line tools, including `lipo` and
+`codesign`.
 
 ### 4.19 `.github/workflows/ci.yml`
 
-CI matrix for macOS (latest ARM), Intel macOS runner, and Ubuntu. Equivalent
-to the existing CI file, with UV-aware steps.
-
-```yaml
-steps:
-  - uses: actions/checkout@v4
-  - uses: astral-sh/setup-uv@v4
-    with:
-      version: "latest"
-  - name: Install dependencies
-    run: uv sync --all-extras
-  - name: Format check
-    run: uv run ruff format --check .
-  - name: Lint
-    run: uv run ruff check .
-  - name: Type check
-    run: uv run mypy src/
-  - name: Test
-    run: uv run pytest --cov=rtop --cov-report=xml
-  - name: Build docs
-    run: uv run pdoc rtop --output-dir docs/
-```
-
-Both macOS native branches and the Linux fallback are exercised by source
-builds, subject to runner availability.
+Runs on macOS 26 ARM64, macOS 26 Intel, and Ubuntu 24.04. Each runner verifies
+its architecture, checks the lockfile, synchronizes all extras, and runs Ruff
+format/lint, strict mypy, release-script syntax, pdoc API generation, pytest
+with coverage, wheel/sdist builds, and strict Twine checks.
 
 ---
 

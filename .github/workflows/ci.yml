@@ -48,13 +48,23 @@ jobs:
         with:
           version: "0.13.5"
           python-version: "3.12"
+      - name: Check lockfile
+        run: uv lock --check
       - name: Install project
-        run: uv sync --locked --all-extras
+        run: uv sync --locked --all-extras --python 3.12
       - name: Check formatting and lint
         run: |
           uv run --locked ruff format --check .
           uv run --locked ruff check .
       - name: Type-check
-        run: uv run --locked mypy src/
-      - name: Run tests including live platform checks
-        run: uv run --locked pytest
+        run: uv run --locked mypy --strict src/
+      - name: Check release script syntax
+        run: bash -n scripts/build_universal.sh
+      - name: Build API documentation
+        run: uv run --locked pdoc rtop --output-dir "$RUNNER_TEMP/rtop-api-docs"
+      - name: Run tests with coverage
+        run: uv run --locked pytest --cov=rtop --cov-report=term-missing --tb=short
+      - name: Build distributions
+        run: uv build
+      - name: Verify distributions
+        run: uv run --locked twine check --strict dist/*

@@ -580,6 +580,22 @@ downstream integration.
 
 ## 12. Phase 8 — CI, packaging, release, and acceptance
 
+### Implementation outcome (2026-12-02)
+
+- Expanded the macOS ARM64, macOS Intel, and Ubuntu CI matrix with lockfile,
+  formatting, lint, strict type, API documentation, coverage, build, and
+  strict distribution checks.
+- Added `scripts/build_universal.sh` to combine separately built native
+  architecture executables and verify architecture slices and code signing.
+  Packaging remains separate; signing does not imply notarization.
+- Local macOS ARM64 validation passed for the lock, full test/coverage suite,
+  quality checks, API documentation generation, wheel/sdist, and Twine.
+  The universal assembler passed with temporary ARM64 and x86_64 Mach-O
+  fixtures, not RTOP PyInstaller builds.
+- GitHub matrix results and RTOP release-binary builds/launches, Linux/Intel
+  macOS operation, performance, memory, and native-metric evidence remain
+  outstanding.
+
 ### Work
 
 - Configure CI for macOS ARM, macOS Intel, and Ubuntu with UV setup and
@@ -600,10 +616,11 @@ downstream integration.
   - `uv run ruff format --check .`
   - `uv run ruff check .`
   - `uv run mypy --strict src/`
-  - `uv run pytest --tb=short`
+  - `bash -n scripts/build_universal.sh`
+  - `uv run pdoc rtop --output-dir "$RUNNER_TEMP/rtop-api-docs"`
+  - `uv run pytest --cov=rtop --cov-report=term-missing --tb=short`
   - `uv build`
-  - `uv run twine check dist/*` when Twine is included in the release
-    environment.
+  - `uv run twine check --strict dist/*`
 - Record manual release evidence for:
   - macOS 14+ ARM and Intel and Ubuntu 22.04+ interactive operation.
   - End-to-end collect/update/redraw under 100 ms on a standard development
