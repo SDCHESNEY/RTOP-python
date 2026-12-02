@@ -260,6 +260,11 @@ def memory_statistics() -> VMStatistics64 | None:
         ctypes.byref(statistics),
         ctypes.byref(count),
     )
-    if result != 0 or count.value != expected_count:
+    # Older kernels may return a shorter version; only the prefix is consumed.
+    required_bytes = VMStatistics64.compressor_page_count.offset + ctypes.sizeof(
+        ctypes.c_uint32
+    )
+    required_count = required_bytes // ctypes.sizeof(ctypes.c_int)
+    if result != 0 or not required_count <= count.value <= expected_count:
         return None
     return statistics

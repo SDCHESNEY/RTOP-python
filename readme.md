@@ -48,6 +48,15 @@ uv lock --check
 Format code with `uv run --python 3.12 ruff format .`. After changing
 dependencies, regenerate `uv.lock` with `uv lock`.
 
+## Continuous integration
+
+GitHub Actions runs the quality checks and live collector tests on Ubuntu
+24.04, macOS 26 Apple silicon, and macOS 26 Intel. The macOS jobs use the
+closest GitHub-hosted version available to the development laptop's macOS
+27.0.1; they do not verify macOS 27 itself. The macOS tests compare native
+process metrics with `psutil` and physical memory with `sysctl`. The Linux test
+exercises explicit native selection against a live portable snapshot.
+
 ## Packaging
 
 ```sh

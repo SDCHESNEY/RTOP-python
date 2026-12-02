@@ -249,8 +249,10 @@ downstream integration.
   tests. Verified `proc_taskinfo` and `vm_statistics64` sizes and offsets
   against the installed macOS SDK on Apple silicon.
 - Focused collector tests, Ruff, strict mypy, and live current-process native
-  lookups pass. Cross-architecture macOS and live Linux checks remain release
-  validation items.
+  lookups pass on macOS 27 Apple silicon. GitHub Actions is configured to run
+  live checks on macOS 26 ARM/Intel and Ubuntu; those hosted runs must pass
+  before their platforms can be considered verified. macOS 27 remains a
+  local-host check until an appropriate hosted runner is available.
 
 ### Phase 3A: Portable `psutil` collector
 

@@ -1,8 +1,10 @@
 from __future__ import annotations
 
+import os
 import sys
 from dataclasses import replace
-from typing import TYPE_CHECKING
+
+import pytest
 
 from rtop.collector import (
     MemoryDetails,
@@ -10,12 +12,10 @@ from rtop.collector import (
     MemoryStats,
     ProcessInfo,
     Snapshot,
+    create_collector,
     macos,
 )
 from rtop.collector.native import NativeCollector
-
-if TYPE_CHECKING:
-    import pytest
 
 
 class StubCollector:
@@ -122,3 +122,23 @@ def test_native_lookup_failure_preserves_portable_snapshot_fields(
 
     assert result.memory == snapshot.memory
     assert result.processes == snapshot.processes
+
+
+@pytest.mark.skipif(sys.platform != "linux", reason="Linux live integration")
+def test_native_selection_collects_live_linux_snapshot(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    def native_lookup() -> list[int]:
+        pytest.fail("native Darwin lookup must not run on Linux")
+
+    monkeypatch.setattr(macos, "native_process_pids", native_lookup)
+    snapshot = create_collector("native").refresh()
+
+    assert snapshot.memory.total > 0
+    assert snapshot.memory.wired is None
+    assert snapshot.memory.pressure is None
+    assert snapshot.per_core
+    assert any(process.pid == os.getpid() for process in snapshot.processes)
+    assert [process.pid for process in snapshot.processes] == sorted(
+        process.pid for process in snapshot.processes
+    )

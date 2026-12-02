@@ -1,0 +1,60 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: ${{ matrix.name }}
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: macOS 26 Apple silicon
+            runner: macos-26
+            architecture: arm64
+            os: Darwin
+          - name: macOS 26 Intel
+            runner: macos-26-intel
+            architecture: x86_64
+            os: Darwin
+          - name: Ubuntu 24.04
+            runner: ubuntu-24.04
+            architecture: x86_64
+            os: Linux
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Verify runner platform
+        env:
+          EXPECTED_ARCHITECTURE: ${{ matrix.architecture }}
+          EXPECTED_OS: ${{ matrix.os }}
+        run: |
+          uname -a
+          test "$(uname -m)" = "$EXPECTED_ARCHITECTURE"
+          test "$(uname -s)" = "$EXPECTED_OS"
+          if [ "$(uname -s)" = Darwin ]; then
+            sw_vers
+            test "$(sw_vers -productVersion | cut -d. -f1)" = 26
+          fi
+      - name: Install uv and Python
+        uses: astral-sh/setup-uv@c771a70e6277c0a99b617c7a806ffedaca235ff9 # v9.0.0
+        with:
+          version: "0.13.5"
+          python-version: "3.12"
+      - name: Install project
+        run: uv sync --locked --all-extras
+      - name: Check formatting and lint
+        run: |
+          uv run --locked ruff format --check .
+          uv run --locked ruff check .
+      - name: Type-check
+        run: uv run --locked mypy src/
+      - name: Run tests including live platform checks
+        run: uv run --locked pytest
