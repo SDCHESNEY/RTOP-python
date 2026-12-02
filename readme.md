@@ -5,11 +5,12 @@ Linux fallback.
 
 ## Status
 
-RTOP is under development. The project foundation, configuration, CLI options,
-portable/native collection, process control, application state, and Phases 5
-through 7 (workers, Textual interface, terminal lifecycle, and operational
-logging) are implemented. Phase 8 CI, packaging, and release acceptance are in
-progress.
+RTOP development is complete. Configuration, CLI options, portable/native
+collection, process control, application state, workers, the Textual interface,
+terminal lifecycle, operational logging, CI, and packaging are implemented.
+Native PyInstaller builds and launch checks pass on macOS Apple silicon,
+macOS Intel, and Linux. Remaining manual release-acceptance measurements are
+tracked in the [implementation plan](Documents/implementation.md).
 
 The `rtop` console entry point composes the selected collector, state, workers,
 and a responsive Textual monitor with system metrics, process navigation,
@@ -23,19 +24,72 @@ filtering, details, help, and guarded signal dialogs.
 - macOS is the primary target, with a portable Linux fallback. Windows is not
   supported.
 
-## Development setup
+## Install and run
 
-From the project root:
+Clone the repository, install Python 3.12 with UV, and sync the runtime
+dependencies:
 
 ```sh
+git clone https://github.com/SDCHESNEY/RTOP-python.git
+cd RTOP-python
 uv python install 3.12
-uv sync --all-extras --python 3.12
+uv sync --python 3.12
+uv run --python 3.12 rtop
 ```
 
-Verify the shared model is importable:
+To install the `rtop` command in UV's tool environment instead, run this from
+the repository root:
 
 ```sh
-uv run --python 3.12 python -c "from rtop.collector import Snapshot; print(Snapshot.empty())"
+uv tool install --python 3.12 .
+rtop
+```
+
+To remove that tool installation later, run `uv tool uninstall rtop`.
+
+## Using RTOP
+
+The monitor refreshes once per second by default. Run `rtop --help` to see all
+startup options. For example, choose a 500 ms refresh interval and the light
+theme, or explicitly select the portable collector:
+
+```sh
+uv run rtop --refresh-ms 500 --theme light
+uv run rtop --collector psutil
+```
+
+The refresh interval must be at least 250 ms. By default, RTOP uses the native
+collector on macOS and the portable `psutil` collector on Linux.
+
+Press `/` to filter process names and commands; use `pid:`, `user:`, or `path:`
+to limit a filter to a specific field.
+
+| Key | Action |
+| --- | --- |
+| Up / Down, Page Up / Page Down | Move through processes |
+| Home / End | Select the first or last process |
+| Tab / Shift+Tab | Change the sort field |
+| `s` | Reverse sort direction |
+| `/` | Edit the process filter |
+| `x` | Clear the filter |
+| `p` | Pause or resume sampling |
+| `t` | Toggle process tree view |
+| Enter | Show details for the selected process |
+| `?` | Open keyboard help |
+| `k` | Open the process-signal confirmation |
+| `q`, Ctrl+C, or Ctrl+Q | Quit |
+
+When the signal confirmation is open, press Enter or `y` to confirm, `n` or
+Esc to cancel, or `v` to choose a different signal. Use the arrow keys to
+choose a signal and Enter to select it. Process signals can stop or terminate
+programs; check the selected process and signal before confirming.
+
+## Development setup
+
+From the project root, install the development tools as well:
+
+```sh
+uv sync --all-extras --python 3.12
 ```
 
 ## Quality checks
@@ -57,12 +111,11 @@ dependencies, regenerate `uv.lock` with `uv lock`.
 ## Continuous integration
 
 GitHub Actions runs lock, formatting, lint, strict type, API documentation,
-coverage, build, and distribution checks on Ubuntu 24.04, macOS 26 Apple
-silicon, and macOS 26 Intel. The macOS jobs use the closest GitHub-hosted
-version available to the development laptop's macOS 27.0.1; they do not verify
-macOS 27 itself. The macOS tests compare native process metrics with `psutil`
-and physical memory with `sysctl`. The Linux test exercises explicit native
-selection against a live portable snapshot.
+coverage, native PyInstaller build and launch, and distribution checks on
+Ubuntu 24.04, macOS 26 Apple silicon, and macOS 26 Intel. The macOS tests
+compare native process metrics with `psutil` and physical memory with `sysctl`.
+The Linux test exercises explicit native selection against a live portable
+snapshot.
 
 ## Packaging
 
