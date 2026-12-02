@@ -208,7 +208,7 @@ Application composition root. Equivalent to `src/main.rs`.
 
 #### Module imports
 
-`__main__.py` imports from: `app`, `cli`, `collector`, `config`, `event`,
+`__main__.py` imports from: `app`, `cli`, `collector`, `event`, `logging`,
 `process`, `terminal`, and `ui`.
 
 #### `main()`
@@ -217,31 +217,20 @@ Registered as the console-script entry point. Called by `typer`.
 
 - Parses `Args` through Typer.
 - Initialises structured file logging before starting the TUI.
-- Calls `run()`.
-- Logs and re-raises any top-level exception.
+- Logs configuration warnings and startup/shutdown.
+- Calls `run()` and logs/re-raises top-level exceptions.
 
-#### `run(args: Args) -> None`
+#### `run(settings: CLISettings, collector: SystemCollector | None = None) -> None`
 
-- Loads `Config` and captures any invalid/unreadable config warning.
-- Applies CLI refresh, theme, and collector options with the precedence
-  CLI > config > built-in defaults.
-- On macOS, `NativeCollector` is selected by default unless
-  `--collector psutil` is explicitly supplied.
-- On non-macOS platforms, the native-only branch falls back to
-  `PsutilCollector`.
-- Creates the Textual `RtopApp` instance, event worker set, application state,
-  and `UnixProcessController`.
-- Passes `AppState` and `WorkerSet` to the Textual app as constructor
-  arguments.
-- Calls `RtopApp.run()` (blocking) until `AppState.running` becomes `False`.
-- Routes key events through `action_for_key_with_overlay`.
-- Distinguishes `ConfirmKill` and invokes `AppState.confirm_kill()` after the
-  state action is applied.
-- Routes mouse scroll and left-click events to navigation, selection, or
-  sorting.
-- Routes snapshots into `AppState.update()`.
-- Requests a Textual refresh after each handled event while the application
-  remains active.
+- Receives configuration and CLI settings already resolved by `cli.py`.
+- Selects the configured collector, starts the worker set, and composes
+  `AppState`, `UnixProcessController`, and `RtopApp`.
+- Passes `AppState` and `WorkerSet` to the Textual app. Routes key, mouse,
+  resize, and snapshot events through the application state and requests a
+  redraw while the application remains active.
+- Runs Textual inside `TerminalSession`, allowing Textual to own terminal
+  modes and restoring the workers in a `finally` block.
+- Raises a non-zero `SystemExit` if Textual reports an application error.
 
 The `mouse.row >= 9` process-row heuristic and `mouse.row == 8` header
 heuristic depend on the current fixed layout. Header-column boundaries are
@@ -250,15 +239,15 @@ approximate terminal-column thresholds and should be replaced by rendered
 
 #### `init_logging() -> structlog.BoundLogger`
 
-Creates the platform-specific log directory, initialises a non-blocking
-rotating file handler via `structlog` + `logging.handlers.RotatingFileHandler`,
-and returns the bound logger so structured logging remains active through the
-life of `run()`.
+Creates the platform-specific log directory and starts a `QueueListener` that
+drains a `QueueHandler` into a JSON-formatted `RotatingFileHandler`. The
+unbounded queue keeps file I/O off the application thread. `shutdown_logging()`
+stops the listener and closes the handler after the final lifecycle record.
 
 #### `log_directory() -> Path`
 
 Returns `~/Library/Logs/rtop` on macOS and `~/.local/state/rtop` on other
-platforms. Uses `platformdirs.user_log_path` where appropriate.
+platforms, through `platformdirs.user_log_path` and `user_state_path`.
 
 ### 4.3 `src/rtop/cli.py`
 
@@ -773,24 +762,25 @@ Terminal lifecycle and panic-equivalent restoration. Equivalent to
 
 #### `TerminalSession`
 
-A context manager (`__enter__` / `__exit__`). `__enter__` enables raw mode via
-Textual's terminal APIs, enables mouse capture, enters alternate screen, hides
-cursor, and installs a `sys.excepthook` override.
+A context manager (`__enter__` / `__exit__`) that installs a chained
+`sys.excepthook` and flushes pending output idempotently. Textual is the sole
+owner of raw mode, terminal attributes, mouse reporting, cursor visibility, and
+alternate-screen state.
 
 #### `__exit__`
 
-Calls `restore()` once using an `already_restored: threading.Event` guard.
+Calls `restore()` once and reinstates the previous exception hook.
 
 #### `restore() -> None`
 
-Disables raw mode, returns to the normal screen, disables mouse capture, shows
-the cursor, resets terminal attributes via `termios` / `tty`, and flushes
-`sys.stdout`.
+Flushes `sys.stdout`; Textual's application shutdown restores terminal modes
+and screen state, avoiding competing terminal owners.
 
-#### `_install_exception_hook() -> None`
+#### `_handle_exception(...)`
 
-Ensures terminal restoration is attempted before the previous `sys.excepthook`
-runs (equivalent to the Rust panic hook).
+Ensures output restoration is attempted before the previous `sys.excepthook`
+runs; the operation remains idempotent if context cleanup already ran.
+`RtopApp` logs exceptions handled by Textual and returns a non-zero status.
 
 ### 4.17 `src/rtop/ui.py`
 
@@ -898,8 +888,8 @@ builds, subject to runner availability.
 8. Textual redraws the complete widget tree from state via `app.refresh()`.
 9. Process-control actions enter confirmation overlays before
    `UnixProcessController.send()` is called.
-10. Terminal state is restored by `TerminalSession.__exit__` or the exception
-    hook.
+10. Textual restores terminal state during application shutdown;
+    `TerminalSession` flushes application-owned output and chains exceptions.
 
 ---
 

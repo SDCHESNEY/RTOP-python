@@ -33,6 +33,7 @@ from rtop.process.sort import SortKey
 if TYPE_CHECKING:
     from collections.abc import Mapping, Sequence
 
+    from structlog.stdlib import BoundLogger
     from textual import events
 
     from rtop.collector import MemoryPressure, ProcessInfo
@@ -356,11 +357,14 @@ class RtopApp(App[None]):
         workers: WorkerSet,
         *,
         environment: Mapping[str, str] | None = None,
+        logger: BoundLogger | None = None,
+        test_panic: bool = False,
     ) -> None:
         palette = select_palette(state.theme, environment)
         super().__init__(ansi_color=palette.ansi_color)
         self.state = state
         self.worker_set = workers
+        self._rtop_logger = logger
         self.palette = palette
         self.register_theme(palette.theme)
         self.theme = palette.theme.name
@@ -369,6 +373,15 @@ class RtopApp(App[None]):
         self._original_filter = ""
         self._table_signature: tuple[tuple[str, str, int], ...] = ()
         self._rendering_table = False
+        self._test_panic = test_panic
+
+    def _handle_exception(self, error: Exception) -> None:
+        if self._rtop_logger is not None:
+            self._rtop_logger.exception(
+                "Unhandled Textual exception",
+                exception_type=type(error).__name__,
+            )
+        super()._handle_exception(error)
 
     def compose(self) -> ComposeResult:
         """Compose summary panels, process table, footer, and modal layer."""
@@ -395,6 +408,8 @@ class RtopApp(App[None]):
         self.set_interval(0.05, self._drain_events)
         self._apply_responsive_layout(self.size.width, self.size.height)
         self._update_display()
+        if self._test_panic:
+            raise RuntimeError("RTOP test panic")
 
     def on_key(self, event: events.Key) -> None:
         """Forward key input to the state translator on Textual's event loop."""

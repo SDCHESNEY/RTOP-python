@@ -472,7 +472,7 @@ downstream integration.
 
 ## 10. Phase 6 — Textual interface
 
-### Outcome (completed 2026-12-02)
+### Implementation outcome (2026-12-02)
 
 - Replaced the placeholder with a state-driven Textual monitor containing
   system summaries, CPU-core and memory/disk metrics, history sparklines,
@@ -526,6 +526,20 @@ downstream integration.
 
 ## 11. Phase 7 — Terminal lifecycle and operational logging
 
+### Outcome (completed 2026-12-02)
+
+- Added an idempotent terminal-session wrapper that flushes output and chains
+  exception hooks while leaving raw mode, screen, cursor, and mouse restoration
+  to Textual's single terminal owner.
+- Added platform-specific log paths and queued JSON logging with rotating files.
+  Startup, shutdown, configuration warnings, and Textual/unhandled exceptions
+  are recorded without process command contents.
+- Connected the gated panic test to the mounted Textual app and propagated
+  Textual failures as a non-zero exit status.
+- Added unit and PTY subprocess coverage for logging, rotation, normal quit,
+  Ctrl-C, panic restoration, and exception recording.
+- The PTY suite ran on macOS; Linux runtime verification remains outstanding.
+
 ### Work
 
 - Implement `TerminalSession` as an idempotent context manager. Restore raw
@@ -549,7 +563,7 @@ downstream integration.
 
 ### Validation
 
-- `uv run pytest tests/test_terminal.py`
+- `uv run pytest tests/test_terminal.py tests/test_logging.py`
 - Verify restoration on normal quit and Ctrl-C in automated subprocess tests.
 - Run exception and `--test-panic` checks in a subprocess attached to a PTY;
   confirm raw mode is off, the normal screen is restored, the cursor is
