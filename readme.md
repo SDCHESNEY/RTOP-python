@@ -76,7 +76,7 @@ Builds produce a wheel and source distribution under `dist/`. After
 ARM64 and x86_64 hosts. On ARM64, run:
 
 ```sh
-uv run --with pyinstaller pyinstaller --clean --noconfirm --onefile \
+uv run pyinstaller --clean --noconfirm --onefile \
   --name rtop --distpath dist/arm64 --workpath build/arm64 \
   --specpath build/arm64 src/rtop/__main__.py
 ```

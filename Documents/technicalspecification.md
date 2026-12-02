@@ -834,7 +834,7 @@ outputs. After `uv sync --all-extras`, produce Python executable builds
 separately on native ARM64 and x86_64 hosts:
 
 ```sh
-uv run --with pyinstaller pyinstaller --clean --noconfirm --onefile \
+uv run pyinstaller --clean --noconfirm --onefile \
   --name rtop --distpath dist/arm64 --workpath build/arm64 \
   --specpath build/arm64 src/rtop/__main__.py
 ```
@@ -853,8 +853,9 @@ The script requires macOS and Xcode command-line tools, including `lipo` and
 
 Runs on macOS 26 ARM64, macOS 26 Intel, and Ubuntu 24.04. Each runner verifies
 its architecture, checks the lockfile, synchronizes all extras, and runs Ruff
-format/lint, strict mypy, release-script syntax, pdoc API generation, pytest
-with coverage, wheel/sdist builds, and strict Twine checks.
+format/lint, strict mypy, release-script syntax, a native one-file PyInstaller
+build and CLI/PTY launch checks, pdoc API generation, pytest with coverage,
+wheel/sdist builds, and strict Twine checks.
 
 ---
 

@@ -9,19 +9,19 @@ import subprocess
 import sys
 import termios
 import time
-from typing import TYPE_CHECKING
+from pathlib import Path
 from unittest.mock import Mock
+
+import pytest
 
 from rtop.terminal import TerminalSession
 
-if TYPE_CHECKING:
-    from pathlib import Path
-
-    import pytest
-
 
 def _run_in_pty(
-    arguments: list[str], key: bytes | None, home: Path
+    arguments: list[str],
+    key: bytes | None,
+    home: Path,
+    executable: Path | None = None,
 ) -> tuple[int, bytes, bool, bool]:
     master, slave = pty.openpty()
     fcntl.ioctl(slave, termios.TIOCSWINSZ, struct.pack("HHHH", 24, 80, 0, 0))
@@ -32,11 +32,14 @@ def _run_in_pty(
         XDG_STATE_HOME=str(home),
         RTOP_ENABLE_TEST_HOOKS="1",
     )
+    command = (
+        [sys.executable, "-c", "from rtop.__main__ import main; main()"]
+        if executable is None
+        else [str(executable)]
+    )
     process = subprocess.Popen(
         [
-            sys.executable,
-            "-c",
-            "from rtop.__main__ import main; main()",
+            *command,
             "--collector",
             "psutil",
             *arguments,
@@ -152,3 +155,18 @@ def test_test_panic_logs_exception_and_restores_terminal(tmp_path: Path) -> None
     log_files = list(tmp_path.rglob("rtop.log"))
     assert len(log_files) == 1
     assert "RTOP test panic" in log_files[0].read_text(encoding="utf-8")
+
+
+def test_frozen_executable_runs_in_pty(tmp_path: Path) -> None:
+    executable = os.environ.get("RTOP_FROZEN_EXECUTABLE")
+    if executable is None:
+        pytest.skip("RTOP_FROZEN_EXECUTABLE is set by the PyInstaller CI step")
+
+    return_code, output, restored, key_sent = _run_in_pty(
+        [], b"q", tmp_path, Path(executable)
+    )
+
+    assert return_code == 0
+    assert key_sent
+    assert restored
+    _assert_terminal_controls_restored(output)

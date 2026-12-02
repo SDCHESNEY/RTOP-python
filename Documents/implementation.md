@@ -583,18 +583,20 @@ downstream integration.
 ### Implementation outcome (2026-12-02)
 
 - Expanded the macOS ARM64, macOS Intel, and Ubuntu CI matrix with lockfile,
-  formatting, lint, strict type, API documentation, coverage, build, and
-  strict distribution checks.
+  formatting, lint, strict type, API documentation, coverage, native
+  PyInstaller build/launch, build, and strict distribution checks.
 - Added `scripts/build_universal.sh` to combine separately built native
   architecture executables and verify architecture slices and code signing.
   Packaging remains separate; signing does not imply notarization.
 - Local macOS ARM64 validation passed for the lock, full test/coverage suite,
-  quality checks, API documentation generation, wheel/sdist, and Twine.
-  The universal assembler passed with temporary ARM64 and x86_64 Mach-O
-  fixtures, not RTOP PyInstaller builds.
-- GitHub matrix results and RTOP release-binary builds/launches, Linux/Intel
+  quality checks, API documentation generation, wheel/sdist, Twine, and an
+  actual one-file PyInstaller build. The frozen ARM64 executable passed `--help`
+  and PTY launch/normal-quit terminal-restoration checks. The universal
+  assembler passed with temporary ARM64 and x86_64 Mach-O fixtures; those
+  fixtures are not RTOP executables.
+- Hosted GitHub results for the new native build/launch checks, Linux/Intel
   macOS operation, performance, memory, and native-metric evidence remain
-  outstanding.
+  outstanding pending the updated workflow run.
 
 ### Work
 
@@ -607,6 +609,9 @@ downstream integration.
   Twine is available for distribution validation.
 - Build wheel and source distribution with `uv build`; verify distributions
   with `twine check` where configured.
+- Build the one-file PyInstaller executable on each native matrix runner,
+  smoke-test `--help`, and run the frozen binary through the PTY quit and
+  terminal-restoration test.
 - Keep the universal macOS binary script separate from UV-managed packaging
   where required by PyInstaller, `lipo`, and codesigning tools. Verify both
   architectures and clearly distinguish ad-hoc/certificate signing checks
@@ -617,6 +622,7 @@ downstream integration.
   - `uv run ruff check .`
   - `uv run mypy --strict src/`
   - `bash -n scripts/build_universal.sh`
+  - `uv run pyinstaller --clean --noconfirm --onefile --name rtop src/rtop/__main__.py`
   - `uv run pdoc rtop --output-dir "$RUNNER_TEMP/rtop-api-docs"`
   - `uv run pytest --cov=rtop --cov-report=term-missing --tb=short`
   - `uv build`

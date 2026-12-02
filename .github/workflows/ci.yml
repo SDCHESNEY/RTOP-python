@@ -60,9 +60,22 @@ jobs:
         run: uv run --locked mypy --strict src/
       - name: Check release script syntax
         run: bash -n scripts/build_universal.sh
+      - name: Build PyInstaller executable
+        run: |
+          mkdir -p build/pyinstaller/dist build/pyinstaller/work build/pyinstaller/spec
+          uv run --locked pyinstaller --clean --noconfirm --onefile \
+            --name rtop \
+            --distpath build/pyinstaller/dist \
+            --workpath build/pyinstaller/work \
+            --specpath build/pyinstaller/spec \
+            src/rtop/__main__.py
+      - name: Smoke-test frozen CLI
+        run: build/pyinstaller/dist/rtop --help
       - name: Build API documentation
         run: uv run --locked pdoc rtop --output-dir "$RUNNER_TEMP/rtop-api-docs"
       - name: Run tests with coverage
+        env:
+          RTOP_FROZEN_EXECUTABLE: ${{ github.workspace }}/build/pyinstaller/dist/rtop
         run: uv run --locked pytest --cov=rtop --cov-report=term-missing --tb=short
       - name: Build distributions
         run: uv build
