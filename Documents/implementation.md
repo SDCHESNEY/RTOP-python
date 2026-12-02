@@ -594,9 +594,12 @@ downstream integration.
   and PTY launch/normal-quit terminal-restoration checks. The universal
   assembler passed with temporary ARM64 and x86_64 Mach-O fixtures; those
   fixtures are not RTOP executables.
-- Hosted GitHub results for the new native build/launch checks, Linux/Intel
-  macOS operation, performance, memory, and native-metric evidence remain
-  outstanding pending the updated workflow run.
+- GitHub Actions run [#7](https://github.com/SDCHESNEY/RTOP-python/actions/runs/46902529724)
+  completed successfully on macOS 26 Apple silicon, macOS 26 Intel, and Ubuntu
+  24.04. Each runner built the native one-file executable, passed its `--help`
+  smoke test, and passed the frozen PTY quit/restoration test along with the
+  existing CI gates. Performance, memory, and native-metric evidence remain
+  outstanding.
 
 ### Work
 
