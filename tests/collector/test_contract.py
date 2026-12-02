@@ -5,7 +5,7 @@ from dataclasses import FrozenInstanceError
 
 import pytest
 
-from rtop.collector import Snapshot, SystemCollector
+from rtop.collector import Snapshot, SystemCollector, create_collector
 
 
 class IncompleteCollector(SystemCollector):
@@ -52,3 +52,12 @@ def test_system_collector_refresh_returns_snapshot() -> None:
 
     assert collector.refresh() is snapshot
     assert collector.refresh_count == 1
+
+
+def test_collector_factory_returns_the_shared_interface() -> None:
+    assert isinstance(create_collector("psutil"), SystemCollector)
+
+
+def test_collector_factory_rejects_unknown_kinds() -> None:
+    with pytest.raises(ValueError, match="Unknown collector kind"):
+        create_collector("invalid")

@@ -237,6 +237,21 @@ downstream integration.
 
 ## 7. Phase 3 — Portable and native collection
 
+### Outcome (implemented 2026-12-01)
+
+- Added the cached, deterministic `PsutilCollector` with first-sample CPU
+  handling, per-core classification, process/user/disk data, and optional
+  Darwin memory metrics.
+- Added the Darwin-only Mach/libproc bridge and hybrid `NativeCollector`.
+  Unavailable native data preserves portable values, and native selection
+  falls back to portable behavior on other platforms.
+- Added focused collector, FFI-boundary, ABI-layout, and live macOS integration
+  tests. Verified `proc_taskinfo` and `vm_statistics64` sizes and offsets
+  against the installed macOS SDK on Apple silicon.
+- Focused collector tests, Ruff, strict mypy, and live current-process native
+  lookups pass. Cross-architecture macOS and live Linux checks remain release
+  validation items.
+
 ### Phase 3A: Portable `psutil` collector
 
 #### Work

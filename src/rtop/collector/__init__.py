@@ -49,6 +49,16 @@ class MemoryStats:
     pressure: MemoryPressure | None = None
 
 
+@dataclass
+class MemoryDetails:
+    """Mutable macOS memory values used while enriching a portable snapshot."""
+
+    wired: int | None = None
+    compressed: int | None = None
+    cached: int | None = None
+    pressure: MemoryPressure | None = None
+
+
 @dataclass(frozen=True)
 class ProcessInfo:
     """Process record shared by collection, filtering, display, and signalling."""
@@ -123,3 +133,16 @@ class SystemCollector(ABC):
     def refresh(self) -> Snapshot:
         """Collect and return one system snapshot."""
         ...
+
+
+def create_collector(kind: str) -> SystemCollector:
+    """Create the requested collector without exposing its implementation."""
+    if kind == "native":
+        from rtop.collector.native import NativeCollector
+
+        return NativeCollector()
+    if kind == "psutil":
+        from rtop.collector.psutil_impl import PsutilCollector
+
+        return PsutilCollector()
+    raise ValueError(f"Unknown collector kind: {kind}")

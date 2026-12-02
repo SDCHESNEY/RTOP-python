@@ -5,13 +5,12 @@ Linux fallback.
 
 ## Status
 
-RTOP is under development. The project foundation, shared collector models,
-configuration, and CLI options are implemented (Phases 1 and 2). System
-collection, process control, and the Textual interface are planned for later
-phases.
+RTOP is under development. The project foundation, configuration, CLI options,
+and portable/native system collection are implemented (Phases 1–3). Process
+control, application state, workers, and the Textual interface remain planned.
 
 The `rtop` console entry point accepts configuration and CLI overrides, but
-currently reports that monitor startup is not implemented yet.
+monitor startup remains unimplemented until application composition is complete.
 
 ## Requirements
 
@@ -64,7 +63,7 @@ macOS binaries and release automation are planned for a later phase.
 ```text
 Documents/             Technical specification and phased implementation plan
 src/rtop/              Python package and console entry point
-src/rtop/collector/    Shared snapshot models and SystemCollector interface
+src/rtop/collector/    Shared models, psutil collection, and Darwin enrichment
 tests/                 Package smoke tests and collector contract tests
 .github/agents/        Python developer Copilot agent definition
 pyproject.toml         Package metadata, dependencies, and tool configuration
