@@ -323,6 +323,19 @@ downstream integration.
 
 ## 8. Phase 4 — Process utilities and application state
 
+### Outcome (implemented 2026-12-01)
+
+- Added case-insensitive field filtering, deterministic index-based sorting,
+  typed POSIX signal errors, and a process controller that protects PID 1 and
+  the monitor and checks process creation time before signalling.
+- Added the Textual-independent `AppState` with snapshot/history ingestion,
+  selection-preserving filter/sort/tree rebuilds, bounded histories, navigation,
+  overlay transitions, and two-step confirmation for system/root-owned targets.
+- Added focused process and state tests, including a real child-process
+  `SIGTERM` check and a 5,000-process tree case.
+- Full suite: 66 passed, 1 platform-gated test skipped. Ruff lint/format and
+  strict mypy pass.
+
 ### Phase 4A: Filtering and sorting
 
 #### Work
